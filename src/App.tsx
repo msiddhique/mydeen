@@ -195,3 +195,387 @@ export default function App(){
   ['settings',Settings,t.settings]
  ] as const;
 
+ return <div className={dark?'app dark':'app'}>
+  <aside className="sidebar">
+   <div className="brand">
+    <div className="brandmark">م</div>
+    <div><b>My Deen</b><small>DAILY HABIT TRACKER</small></div>
+   </div>
+   <div className="navlabel">WORKSPACE</div>
+   {nav.map(([id,Icon,title])=>
+    <button key={id} className={'navitem '+(page===id?'active':'')} onClick={()=>setPage(id)}>
+     <Icon size={18}/><span>{title}</span>
+    </button>
+   )}
+   <div className="sidequote">
+    <Sparkles size={17}/>
+    <p>{t.quote}</p>
+    <small>— Sahih al-Bukhari & Muslim</small>
+   </div>
+   <button className="langside" onClick={()=>setLang(lang==='en'?'ml':'en')}>
+    <Languages size={17}/>{lang==='en'?'മലയാളം':'English'}
+   </button>
+  </aside>
+
+  <main className="main">
+   <header className="topbar">
+    <div className="mobilebrand"><span className="brandmark">م</span> My Deen</div>
+    <div className="topright">
+     <span className="date">{new Date().toLocaleDateString(lang==='ml'?'ml-IN':'en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</span>
+     <button className="iconbtn" title="Toggle theme" onClick={()=>setDark(!dark)}>
+      {dark?<Sun size={18}/>:<Moon size={18}/>}
+     </button>
+     <button className="langbtn" onClick={()=>setLang(lang==='en'?'ml':'en')}>
+      {lang==='en'?'മലയാളം':'English'}
+     </button>
+    </div>
+   </header>
+
+   <div className="content">
+    {page==='dashboard'&&<>
+     <div className="welcome">
+      <div>
+       <div className="eyebrow">YOUR DAILY COMPANION</div>
+       <h1>{t.welcome}<span className="gold">.</span></h1>
+       <p>{t.subtitle}</p>
+      </div>
+      <div className="datepill">
+       <CalendarDays size={16}/>
+       {new Date().toLocaleDateString(lang==='ml'?'ml-IN':'en-US',{month:'short',day:'numeric'})}
+      </div>
+     </div>
+
+     <div className="hero">
+      <div>
+       <div className="eyebrow light">A MOMENT FOR YOUR DEEN</div>
+       <h2>{t.manage}</h2>
+       <p>{t.quote}</p>
+      </div>
+      <div className="heroornament">۞</div>
+     </div>
+
+     <div className="sectionhead">
+      <div><h2>{t.todayProgress}</h2><p>Keep showing up, one deed at a time.</p></div>
+      <button className="textbtn" onClick={()=>setPage('today')}>View today <ChevronRight size={16}/></button>
+     </div>
+
+     <div className="overview">
+      <div className="progresscard">
+       <div className="ring" style={{background:`conic-gradient(#c6a454 ${pct*3.6}deg,rgba(6,78,59,.10) 0deg)`}}>
+        <div className="ringinner"><strong>{pct}%</strong><small>COMPLETE</small></div>
+       </div>
+       <div>
+        <h3>{completed} / {active.length}</h3>
+        <p>{t.completed}</p>
+        <div className="progressline"><span style={{width:pct+'%'}}/></div>
+        <small className="muted">{active.length-completed} {t.remaining}</small>
+       </div>
+      </div>
+      <div className="statcard">
+       <div className="staticon"><Flame size={18}/></div>
+       <small>30-DAY ACTIVITY</small><strong>{total}</strong><p>{t.total}</p>
+      </div>
+      <div className="statcard">
+       <div className="staticon"><BookOpen size={18}/></div>
+       <small>ACTIVE ROUTINE</small><strong>{active.length}</strong><p>{t.habits}</p>
+      </div>
+     </div>
+
+     <div className="sectionhead">
+      <div><h2>{t.today}</h2><p>A gentle checklist for your day.</p></div>
+      <button className="primary small" onClick={()=>setPage('today')}>Open checklist <ChevronRight size={15}/></button>
+     </div>
+
+     <div className="habitgrid">
+      {groups.slice(0,5).map(g=><section className="habitgroup" key={g}>
+       <div className="grouphead">
+        <span className="groupdot"/><h3>{g}</h3>
+        <small>{active.filter(h=>h.category===g).filter(h=>records[today]?.[h.id]).length}/{active.filter(h=>h.category===g).length}</small>
+       </div>
+       {active.filter(h=>h.category===g).slice(0,4).map(h=>
+        <button className={'habitrow '+(records[today]?.[h.id]?'checked':'')} key={h.id} onClick={()=>toggle(h.id,today)}>
+         <span className="check">{records[today]?.[h.id]&&<Check size={14}/>}</span>
+         <span className="habitname">{label(h)}{h.target&&<small>{h.target}</small>}</span>
+        </button>
+       )}
+      </section>)}
+     </div>
+    </>}
+
+    {page==='today'&&<>
+     <div className="pageintro">
+      <div className="eyebrow">YOUR ROUTINE</div>
+      <h1>{t.today}</h1>
+      <p>{new Date().toLocaleDateString(lang==='ml'?'ml-IN':'en-US',{weekday:'long',month:'long',day:'numeric'})} · {completed} of {active.length} completed</p>
+     </div>
+     <div className="daybar">
+      <div className="dayprogress"><span style={{width:pct+'%'}}/></div><b>{pct}%</b>
+     </div>
+     <div className="habitgrid full">
+      {groups.map(g=><section className="habitgroup" key={g}>
+       <div className="grouphead">
+        <span className="groupdot"/><h3>{g}</h3>
+        <small>{active.filter(h=>h.category===g).filter(h=>records[today]?.[h.id]).length}/{active.filter(h=>h.category===g).length}</small>
+       </div>
+       {active.filter(h=>h.category===g).map(h=>
+        <button className={'habitrow '+(records[today]?.[h.id]?'checked':'')} key={h.id} onClick={()=>toggle(h.id,today)}>
+         <span className="check">{records[today]?.[h.id]&&<Check size={14}/>}</span>
+         <span className="habitname">{label(h)}{h.desc&&<small>{h.desc}</small>}</span>
+         {h.target&&<small className="target">{h.target}</small>}
+        </button>
+       )}
+      </section>)}
+     </div>
+    </>}
+
+    {page==='tracker'&&<>
+     <div className="pageintro">
+      <div className="eyebrow">YOUR JOURNEY</div>
+      <h1>{t.tracker}</h1>
+      <p>Review and update your progress across the last 30 days.</p>
+     </div>
+     <div className="trackerwrap">
+      <div className="trackerhead">
+       <b>Habit / date</b>
+       <div className="daylabels">
+        {days.map(d=><span className={d===today?'isToday':''} key={d}>{new Date(d+'T12:00:00').getDate()}</span>)}
+       </div>
+      </div>
+      {active.map(h=><div className="trackerrow" key={h.id}>
+       <span className="trackername">{label(h)}</span>
+       <div className="cells">
+        {days.map(d=><button aria-label={`${h.name} ${d}`} title={d} key={d} className={'cell '+(records[d]?.[h.id]?'filled':'')+(d===today?' todaycell':'')} onClick={()=>toggle(h.id,d)}>
+         {records[d]?.[h.id]&&<Check size={11}/>}
+        </button>)}
+       </div>
+      </div>)}
+     </div>
+     <p className="hint">Select any cell to correct a past day. Green indicates completed.</p>
+    </>}
+
+    {page==='goals'&&<>
+     <div className="pageintro split">
+      <div>
+       <div className="eyebrow">INTENTIONS INTO ACTION</div>
+       <h1>{t.goals}</h1>
+       <p>Make room for the practices you want to grow.</p>
+      </div>
+      <button className="primary" onClick={()=>setModal(true)}><Plus size={17}/>{t.add}</button>
+     </div>
+     <div className="goallist">
+      {habits.filter(h=>h.custom||h.category==='Personal goals').map(h=>
+       <div className="goalrow" key={h.id}>
+        <div className="goalicon"><Goal size={19}/></div>
+        <div className="goaltext"><b>{label(h)}</b><small>{h.desc||h.target||h.category}</small></div>
+        <button className={'toggle '+(h.active?'on':'')} onClick={()=>setHabits(a=>a.map(x=>x.id===h.id?{...x,active:!x.active}:x))}>{h.active?'Active':'Paused'}</button>
+        <button className="iconbtn danger" onClick={()=>setHabits(a=>a.filter(x=>x.id!==h.id))}><Trash2 size={16}/></button>
+       </div>
+      )}
+     </div>
+    </>}
+
+    {page==='progress'&&<>
+     <div className="pageintro">
+      <div className="eyebrow">REFLECT ON YOUR CONSISTENCY</div>
+      <h1>{t.progress}</h1>
+      <p>Progress is built through small, repeated steps.</p>
+     </div>
+     <div className="statsgrid">
+      <div className="metric"><small>{t.total}</small><strong>{total}</strong><span>across the last 30 days</span></div>
+      <div className="metric"><small>{t.rate}</small><strong>{Math.round(total/(Math.max(1,active.length*30))*100)}%</strong><span>of possible habit check-ins</span></div>
+      <div className="metric">
+       <small>{t.streak}</small>
+       <strong>{(()=>{
+        let best=0,run=0;
+        days.forEach(d=>{
+         if(active.length&&active.every(h=>records[d]?.[h.id])){
+          run++;best=Math.max(best,run);
+         }else run=0;
+        });
+        return best;
+       })()}</strong>
+       <span>{t.days} with every active habit done</span>
+      </div>
+     </div>
+     <section className="chartcard">
+      <div className="sectionhead">
+       <div><h2>Daily completion</h2><p>Percentage of active habits completed each day.</p></div>
+      </div>
+      <div className="chart">
+       <ResponsiveContainer width="100%" height="100%">
+        <AreaChart data={dayStats}>
+         <defs>
+          <linearGradient id="fillRate" x1="0" y1="0" x2="0" y2="1">
+           <stop offset="0%" stopColor="#0b7657" stopOpacity={.24}/>
+           <stop offset="100%" stopColor="#0b7657" stopOpacity={0}/>
+          </linearGradient>
+         </defs>
+         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e8e6de"/>
+         <XAxis dataKey="date" tick={{fontSize:11,fill:'#898b83'}} interval={4}/>
+         <YAxis domain={[0,100]} tick={{fontSize:11,fill:'#898b83'}}/>
+         <Tooltip/>
+         <Area type="monotone" dataKey="rate" stroke="#0b7657" fill="url(#fillRate)" strokeWidth={2.5}/>
+        </AreaChart>
+       </ResponsiveContainer>
+      </div>
+     </section>
+     <section className="chartcard">
+      <h2>Habit consistency</h2>
+      {active.map(h=>{
+       const n=days.filter(d=>records[d]?.[h.id]).length;
+       return <div className="consistency" key={h.id}>
+        <span>{label(h)}</span>
+        <div className="progressline"><span style={{width:n/30*100+'%'}}/></div>
+        <b>{Math.round(n/30*100)}%</b>
+       </div>;
+      })}
+     </section>
+    </>}
+
+    {page==='reflection'&&<>
+     <div className="pageintro">
+      <div className="eyebrow">PAUSE & RECONNECT</div>
+      <h1>{t.reflection}</h1>
+      <p>Make space to notice, learn and give thanks.</p>
+     </div>
+     <div className="reflectiondate">
+      <button className="iconbtn" onClick={()=>setSelected(shift(new Date(selected+'T12:00:00'),-1))}><ChevronLeft/></button>
+      <b>{new Date(selected+'T12:00:00').toLocaleDateString(lang==='ml'?'ml-IN':'en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</b>
+      <button className="iconbtn" onClick={()=>setSelected(shift(new Date(selected+'T12:00:00'),1))}><ChevronRight/></button>
+     </div>
+     <div className="reflectionform">
+      {(['went','improve','thanks','notes'] as const).map((k,i)=>
+       <label key={k}>
+        {i===0?t.went:i===1?t.improve:i===2?t.thanks:t.notes}
+        <textarea value={reflections[selected]?.[k]||''} onChange={e=>setReflections(r=>({...r,[selected]:{went:'',improve:'',thanks:'',notes:'',...r[selected],[k]:e.target.value}}))} placeholder="Write a few thoughts..." rows={3}/>
+       </label>
+      )}
+      <button className="primary" onClick={()=>notify(t.reflectionSaved)}>{t.save}</button>
+     </div>
+    </>}
+
+    {page==='settings'&&<>
+     <div className="pageintro">
+      <div className="eyebrow">MAKE IT YOURS</div>
+      <h1>{t.settings}</h1>
+      <p>Personalise your space and keep your data safe.</p>
+     </div>
+     <div className="settingslist">
+      <div className="settingrow">
+       <div><b>{t.language}</b><small>Choose your preferred interface language.</small></div>
+       <select value={lang} onChange={e=>setLang(e.target.value as any)}>
+        <option value="en">English</option><option value="ml">മലയാളം</option>
+       </select>
+      </div>
+      <div className="settingrow">
+       <div><b>{t.theme}</b><small>Switch between light and dark appearance.</small></div>
+       <button className={'toggle '+(dark?'on':'')} onClick={()=>setDark(!dark)}>{dark?'On':'Off'}</button>
+      </div>
+      <div className="settingrow">
+       <div><b>{t.export}</b><small>Download habits, check-ins and reflections as JSON.</small></div>
+       <button className="outline" onClick={exportData}><Download size={16}/> Export</button>
+      </div>
+      <div className="settingrow">
+       <div><b>Restore default habits</b><small>Re-enable the original routine without deleting history.</small></div>
+       <button className="outline" onClick={()=>setHabits(h=>[...initial.map(d=>({...d,active:true})),...h.filter(x=>x.custom)])}>Restore</button>
+      </div>
+      <div className="settingrow">
+       <div><b>Device PIN lock</b><small>Require a 4–8 digit PIN when this website is opened in this browser. This is a convenience lock, not encrypted storage.</small></div>
+       <button className="outline" onClick={()=>{
+        setPinMode(pinHash?'change':'create');
+        setPinValue('');
+        setPendingPin('');
+        setPinError('');
+        setShowPinPanel(true);
+       }}>{pinHash?'Change PIN':'Set PIN'}</button>
+      </div>
+      {pinHash&&<div className="settingrow">
+       <div><b>Lock now</b><small>Lock this browser session immediately.</small></div>
+       <button className="outline" onClick={()=>{setLocked(true);setPinMode('unlock');setPinValue('')}}>Lock</button>
+      </div>}
+      {pinHash&&<div className="settingrow">
+       <div><b>Remove PIN lock</b><small>Turn off the local PIN screen.</small></div>
+       <button className="outline danger" onClick={removePin}>Remove PIN</button>
+      </div>}
+      <div className="settingrow">
+       <div><b>{t.reset}</b><small>{t.confirm}</small></div>
+       <button className="outline danger" onClick={()=>{
+        if(confirm(t.confirm)){setRecords({});setReflections({})}
+       }}>Reset</button>
+      </div>
+     </div>
+    </>}
+
+   </div>
+   <footer>Made with intention <span>·</span> May your small deeds grow into lasting goodness.</footer>
+  </main>
+
+  <nav className="bottomnav">
+   {nav.slice(0,5).map(([id,Icon,title])=>
+    <button key={id} className={page===id?'active':''} onClick={()=>setPage(id)}>
+     <Icon size={19}/><small>{title}</small>
+    </button>
+   )}
+  </nav>
+
+  {modal&&<div className="modalback" onClick={()=>setModal(false)}>
+   <div className="modal" onClick={e=>e.stopPropagation()}>
+    <div className="modalhead">
+     <div><div className="eyebrow">A NEW INTENTION</div><h2>{t.add}</h2></div>
+     <button className="iconbtn" onClick={()=>setModal(false)}><X/></button>
+    </div>
+    <label>{t.name}<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} autoFocus/></label>
+    <label>{t.description}<input value={form.desc} onChange={e=>setForm({...form,desc:e.target.value})}/></label>
+    <div className="formrow">
+     <label>{t.category}
+      <select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>
+       {['Personal goals',...groups.slice(0,5)].map(x=><option>{x}</option>)}
+      </select>
+     </label>
+     <label>{t.frequency}
+      <select value={form.frequency} onChange={e=>setForm({...form,frequency:e.target.value})}>
+       <option>Daily</option><option>Weekly</option><option>Custom</option>
+      </select>
+     </label>
+    </div>
+    <label>{t.target}<input value={form.target} onChange={e=>setForm({...form,target:e.target.value})} placeholder="e.g. 5 verses, 20 minutes"/></label>
+    <label>{t.time}<input type="time" value={form.time} onChange={e=>setForm({...form,time:e.target.value})}/></label>
+    <div className="modalactions">
+     <button className="outline" onClick={()=>setModal(false)}>{t.cancel}</button>
+     <button className="primary" onClick={saveGoal}>{t.save}</button>
+    </div>
+   </div>
+  </div>}
+
+  {showPinPanel&&<div className="modalback" onClick={()=>setShowPinPanel(false)}>
+   <div className="modal pinmodal" onClick={e=>e.stopPropagation()}>
+    <div className="modalhead">
+     <div><div className="eyebrow">DEVICE PRIVACY</div><h2>{pinMode==='confirm'?'Confirm your PIN':pinMode==='change'?'Change device PIN':'Set device PIN'}</h2></div>
+     <button className="iconbtn" onClick={()=>setShowPinPanel(false)}><X/></button>
+    </div>
+    <p className="pinexplain">Choose 4–8 digits. You will need this PIN to unlock My Deen in this browser.</p>
+    <input className="pininput" type="password" inputMode="numeric" pattern="[0-9]*" maxLength={8} value={pinValue} onChange={e=>setPinValue(e.target.value.replace(/\D/g,'').slice(0,8))} placeholder="Enter PIN" onKeyDown={e=>{if(e.key==='Enter')void submitPin()}}/>
+    <p className="pinerror">{pinError}</p>
+    <div className="modalactions">
+     <button className="outline" onClick={()=>setShowPinPanel(false)}>{t.cancel}</button>
+     <button className="primary" onClick={()=>void submitPin()}>{pinMode==='confirm'?'Confirm':'Continue'}</button>
+    </div>
+   </div>
+  </div>}
+
+  {locked&&<div className="lockscreen">
+   <div className="lockcard">
+    <div className="brandmark lockmark">م</div>
+    <div className="eyebrow">YOUR PRIVATE SPACE</div>
+    <h1>My Deen</h1>
+    <p>This browser is protected with a device PIN.</p>
+    <input className="pininput" type="password" inputMode="numeric" pattern="[0-9]*" maxLength={8} value={pinValue} onChange={e=>setPinValue(e.target.value.replace(/\D/g,'').slice(0,8))} placeholder="Enter PIN" onKeyDown={e=>{if(e.key==='Enter')void submitPin()}}/>
+    <p className="pinerror">{pinError}</p>
+    <button className="primary" onClick={()=>void submitPin()}>Unlock My Deen</button>
+    <small>Your data stays in this browser.</small>
+   </div>
+  </div>}
+
+  {toast&&<div className="toast"><Check size={16}/>{toast}</div>}
+ </div>
+}
