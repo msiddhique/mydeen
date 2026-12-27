@@ -448,7 +448,17 @@ export default function App(){
        <label key={k}>
         {i===0?t.went:i===1?t.improve:i===2?t.thanks:t.notes}
         <textarea value={reflections[selected]?.[k]||''} onChange={e=>setReflections(r=>({...r,[selected]:{went:'',improve:'',thanks:'',notes:'',...r[selected],[k]:e.target.value}}))} placeholder="Write a few thoughts..." rows={3}/>
-       </label>
+       </label>onChange={e=>setReflections(r=>({
+  ...r,
+  [selected]: {
+    went: '',
+    improve: '',
+    thanks: '',
+    notes: '',
+    ...r[selected],
+    [k]: e.target.value
+  }
+}))}
       )}
       <button className="primary" onClick={()=>notify(t.reflectionSaved)}>{t.save}</button>
      </div>
