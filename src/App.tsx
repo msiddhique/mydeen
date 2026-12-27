@@ -40,3 +40,158 @@ ml:{dashboard:'ഡാഷ്ബോർഡ്',today:'ഇന്നത്തെ ശ�
 const todayKey=()=>new Date().toLocaleDateString('en-CA');
 const shift=(d:Date,n:number)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x.toLocaleDateString('en-CA')};
 const read=<T,>(k:string,f:T):T=>{try{return JSON.parse(localStorage.getItem('mydeen_'+k)||'null')??f}catch{return f}};
+
+export default function App(){
+ const [lang,setLang]=useState<'en'|'ml'>(()=>read('lang','en'));
+ const [dark,setDark]=useState(()=>read('dark',false));
+ const [habits,setHabits]=useState<Habit[]>(()=>read('habits',initial));
+ const [records,setRecords]=useState<Records>(()=>read('records',{}));
+ const [page,setPage]=useState('dashboard'),[selected,setSelected]=useState(todayKey());
+ const [modal,setModal]=useState(false),[filter,setFilter]=useState('All habits');
+ const [form,setForm]=useState({name:'',desc:'',category:'Personal goals',target:'',time:'',frequency:'Daily'});
+ const [reflections,setReflections]=useState<Record<string,Reflection>>(()=>read('reflections',{}));
+ const [toast,setToast]=useState('');
+
+ const [pinHash,setPinHash]=useState<string>(()=>read('pinHash',''));
+ const [pinSalt,setPinSalt]=useState<string>(()=>read('pinSalt',''));
+ const [locked,setLocked]=useState<boolean>(()=>!!read('pinHash',''));
+ const [pinValue,setPinValue]=useState('');
+ const [pinMode,setPinMode]=useState<'unlock'|'create'|'confirm'|'change'|'remove'>('unlock');
+ const [pendingPin,setPendingPin]=useState('');
+ const [pinError,setPinError]=useState('');
+ const [showPinPanel,setShowPinPanel]=useState(false);
+
+ const digestPin=async(pin:string,salt:string)=>{
+  const bytes=new TextEncoder().encode(salt+':'+pin);
+  const digest=await crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(digest)).map(x=>x.toString(16).padStart(2,'0')).join('');
+ };
+
+ const savePin=async(pin:string)=>{
+  const salt=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(x=>x.toString(16).padStart(2,'0')).join('');
+  const hash=await digestPin(pin,salt);
+  setPinSalt(salt);
+  setPinHash(hash);
+  localStorage.setItem('mydeen_pinSalt',JSON.stringify(salt));
+  localStorage.setItem('mydeen_pinHash',JSON.stringify(hash));
+  setLocked(false);
+  setPinValue('');
+  setPendingPin('');
+  setPinError('');
+  setShowPinPanel(false);
+  notify('PIN lock enabled on this browser.');
+ };
+
+ const verifyPin=async(pin:string)=>{
+  const hash=await digestPin(pin,pinSalt);
+  if(hash===pinHash){
+   setLocked(false);
+   setPinValue('');
+   setPinError('');
+  }else setPinError('Incorrect PIN. Please try again.');
+ };
+
+ const removePin=()=>{
+  setPinHash('');
+  setPinSalt('');
+  localStorage.removeItem('mydeen_pinHash');
+  localStorage.removeItem('mydeen_pinSalt');
+  setLocked(false);
+  setShowPinPanel(false);
+  setPinValue('');
+  setPendingPin('');
+  notify('PIN lock disabled.');
+ };
+
+ const submitPin=async()=>{
+  if(!/^\d{4,8}$/.test(pinValue)){
+   setPinError('Enter 4–8 digits.');
+   return;
+  }
+  if(pinMode==='unlock'){
+   await verifyPin(pinValue);
+   return;
+  }
+  if(pinMode==='create'||pinMode==='change'){
+   setPendingPin(pinValue);
+   setPinValue('');
+   setPinMode('confirm');
+   setPinError('');
+   return;
+  }
+  if(pinMode==='confirm'){
+   if(pinValue!==pendingPin){
+    setPinError('PINs do not match. Try again.');
+    setPinValue('');
+    return;
+   }
+   await savePin(pinValue);
+  }
+ };
+
+ const t=tr[lang],today=todayKey();
+
+ useEffect(()=>{localStorage.setItem('mydeen_lang',JSON.stringify(lang))},[lang]);
+ useEffect(()=>{localStorage.setItem('mydeen_dark',JSON.stringify(dark))},[dark]);
+ useEffect(()=>{localStorage.setItem('mydeen_habits',JSON.stringify(habits))},[habits]);
+ useEffect(()=>{localStorage.setItem('mydeen_records',JSON.stringify(records))},[records]);
+ useEffect(()=>{localStorage.setItem('mydeen_reflections',JSON.stringify(reflections))},[reflections]);
+
+ const active=habits.filter(h=>h.active);
+ const completed=active.filter(h=>records[today]?.[h.id]).length;
+ const pct=active.length?Math.round(completed/active.length*100):0;
+
+ const toggle=(id:string,date=selected)=>
+  setRecords(r=>({...r,[date]:{...r[date],[id]:!r[date]?.[id]}}));
+
+ const days=Array.from({length:30},(_,i)=>shift(new Date(),i-29));
+
+ const dayStats=days.map(d=>{
+  const n=active.filter(h=>records[d]?.[h.id]).length;
+  return {date:d.slice(5),rate:active.length?Math.round(n/active.length*100):0};
+ });
+
+ const total=days.reduce((a,d)=>a+active.filter(h=>records[d]?.[h.id]).length,0);
+ const groups=['Fajr & Early Morning','Morning & Afternoon','Evening & Maghrib','Isha & Night','Throughout the Day','Personal goals'];
+ const label=(h:Habit)=>lang==='ml'?h.ml:h.name;
+
+ const notify=(s:string)=>{
+  setToast(s);
+  setTimeout(()=>setToast(''),2400);
+ };
+
+ const saveGoal=()=>{
+  if(!form.name.trim())return;
+  setHabits(h=>[...h,{
+   id:'custom_'+Date.now(),
+   name:form.name,
+   ml:form.name,
+   category:form.category,
+   desc:form.desc,
+   target:form.target,
+   active:true,
+   custom:true
+  }]);
+  setForm({name:'',desc:'',category:'Personal goals',target:'',time:'',frequency:'Daily'});
+  setModal(false);
+ };
+
+ const exportData=()=>{
+  const blob=new Blob([JSON.stringify({habits,records,reflections,lang,dark},null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='my-deen-backup.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+ };
+
+ const nav=[
+  ['dashboard',LayoutDashboard,t.dashboard],
+  ['today',Check,t.today],
+  ['tracker',CalendarDays,t.tracker],
+  ['goals',Goal,t.goals],
+  ['progress',TrendingUp,t.progress],
+  ['reflection',Heart,t.reflection],
+  ['settings',Settings,t.settings]
+ ] as const;
+
